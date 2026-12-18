@@ -68,6 +68,37 @@ describe('renderToString', () => {
     const AsyncComponent = async () => <h1>Hello from async component</h1>
     expect(() => renderToString(<AsyncComponent />)).toThrowError()
   })
+
+  it('Should not leave an unhandled rejection when an async component throws', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const AsyncComponent = async () => {
+        throw new Error('render failed')
+      }
+      expect(() => renderToString(<AsyncComponent />)).toThrow(
+        'Async component is not supported in renderToString'
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
+  })
+
+  it('Should not leave an unhandled rejection when given a rejected promise', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      expect(() => renderToString(Promise.reject(new Error('render failed')))).toThrow(
+        'Async component is not supported in renderToString'
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
+  })
 })
 
 describe('renderToReadableStream', () => {
